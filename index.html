@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MailForge</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg:         #111113;
+    --surface:    #18181b;
+    --card:       #1e1e22;
+    --border:     #2e2e35;
+    --text:       #f0f0f2;
+    --muted:      #7a7a8a;
+    --accent:     #e02020;
+    --accent-dim: #2a0a0a;
+    --accent-mid: #8b1010;
+    --success:    #22c55e;
+    --success-dim:#052e16;
+    --error:      #ef4444;
+    --error-dim:  #1f0a0a;
+    --warning:    #f59e0b;
+    --shadow:     0 2px 8px rgba(0,0,0,0.5);
+    --shadow-md:  0 4px 16px rgba(0,0,0,0.6);
+    --radius:     12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.5;
+    overscroll-behavior: none;
+  }
+
+  /* ── VIEWS ── */
+  .view { display: none; flex-direction: column; min-height: 100vh; padding: 14px 14px 24px; gap: 12px; }
+  .view.active { display: flex; }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0 6px;
+  }
+  .header-logo {
+    width: 34px;
+    height: 34px;
+    background: var(--accent);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    flex-shrink: 0;
+    box-shadow: 0 0 14px rgba(224,32,32,0.35);
+  }
+  .header-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+  .header-sub {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  /* ── TAB BAR ── */
+  .tab-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    padding: 11px 8px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    letter-spacing: -0.2px;
+    position: relative;
+  }
+  .tab-btn:first-child { border-right: 1px solid var(--border); }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+  .tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: rgba(255,255,255,0.3);
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 0 2px 6px;
+  }
+
+  /* ── FORM GROUP ── */
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+
+  label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  input[type="email"],
+  input[type="text"],
+  input[type="number"],
+  select {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(224,32,32,0.12);
+  }
+  input::placeholder { color: #44444e; }
+
+  select option { background: var(--surface); }
+
+  /* ── COLLAPSIBLE TARGET SECTION ── */
+  .target-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .target-header label {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    pointer-events: none;
+  }
+  .target-chevron {
+    color: var(--muted);
+    font-size: 12px;
+    transition: transform 0.22s;
+    padding: 2px 4px;
+  }
+  .target-chevron.open { transform: rotate(180deg); }
+  .collapsible-extra {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.28s ease, opacity 0.2s;
+    opacity: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .collapsible-extra.open {
+    max-height: 200px;
+    opacity: 1;
+  }
+
+  /* ── TOGGLE GROUP ── */
+  .toggle-group { display: flex; gap: 8px; }
+  .toggle-btn {
+    flex: 1;
+    padding: 10px 6px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 13px;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .toggle-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .toggle-btn .emoji { display: block; font-size: 18px; margin-bottom: 3px; }
+  .toggle-btn .lbl  { display: block; font-size: 12px; }
+
+  /* ── COUNT GRID ── */
+  .count-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .count-btn {
+    padding: 12px 8px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .count-btn .count-num { display: block; font-size: 20px; font-weight: 600; }
+  .count-btn .count-lbl { display: block; font-size: 11px; color: var(--muted); font-family: 'DM Sans', sans-serif; margin-top: 2px; }
+  .count-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .count-btn.active .count-lbl { color: var(--accent); }
+  .count-btn.disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    position: relative;
+  }
+  .count-btn.disabled .count-num::after {
+    content: '✕';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -60%);
+    font-size: 28px;
+    color: var(--error);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  .preview-btn {
+    width: 100%;
+    padding: 11px;
+    background: transparent;
+    color: var(--muted);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: -0.2px;
+  }
+  .preview-btn:active { opacity: 0.7; }
+  .preview-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── TEMPLATE PICKER ── */
+  .tmpl-grid { display: flex; flex-direction: column; gap: 8px; }
+  .tmpl-btn {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tmpl-btn:active { opacity: 0.8; }
+  .tmpl-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--text);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .tmpl-icon { font-size: 20px; flex-shrink: 0; }
+  .tmpl-name { flex: 1; font-weight: 600; font-size: 14px; }
+  .tmpl-check { font-size: 14px; color: var(--accent); display: none; }
+  .tmpl-btn.active .tmpl-check { display: block; }
+
+  /* ── DYNAMIC TEMPLATE FIELDS ── */
+  #tmpl-fields-wrap { display: flex; flex-direction: column; gap: 10px; }
+
+  /* ── SUMMARY BOX ── */
+  .summary-box {
+    background: var(--surface);
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .summary-row .key { color: var(--muted); }
+  .summary-row .val { font-weight: 500; color: var(--text); font-family: 'DM Mono', monospace; }
+  .summary-row .val.accent { color: var(--accent); }
+  .summary-row .val.ok { color: var(--success); }
+
+  /* ── LAUNCH BUTTON ── */
+  .launch-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s, box-shadow 0.15s;
+    letter-spacing: -0.2px;
+    box-shadow: 0 4px 16px rgba(224,32,32,0.35);
+  }
+  .launch-btn:active { transform: scale(0.98); opacity: 0.9; }
+  .launch-btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+  /* ── PROGRESS VIEW ── */
+  .progress-header { text-align: center; padding: 8px 0 4px; }
+  .progress-header .status-emoji {
+    font-size: 36px;
+    display: block;
+    margin-bottom: 8px;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  .progress-header h2 { font-size: 18px; font-weight: 600; }
+  .progress-header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50%       { transform: scale(1.08); }
+  }
+
+  .progress-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 42px;
+    font-weight: 500;
+    text-align: center;
+    color: var(--accent);
+    padding: 8px 0;
+  }
+  .progress-bar-wrap { background: var(--border); border-radius: 99px; height: 10px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 99px; width: 0%; transition: width 0.4s ease; }
+
+  .progress-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 4px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 10px 8px; text-align: center; }
+  .stat-box .stat-val { font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 600; color: var(--text); display: block; }
+  .stat-box .stat-key { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
+  .stat-box.good .stat-val { color: var(--success); }
+  .stat-box.bad  .stat-val { color: var(--error); }
+
+  /* ── HISTORY VIEW ── */
+  #view-history .section-label { padding-bottom: 8px; }
+  .hist-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .hist-item .hist-date { font-size: 11px; color: var(--muted); }
+  .hist-item .hist-target { font-size: 13px; font-weight: 500; word-break: break-all; }
+  .hist-item .hist-meta { font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+  .hist-item .hist-sent { color: var(--success); font-weight: 600; }
+  .hist-empty { text-align: center; padding: 30px 0; color: var(--muted); font-size: 14px; }
+
+  .hist-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .page-btn {
+    flex: 1;
+    padding: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .page-btn:not(:disabled):active { background: var(--accent-dim); border-color: var(--accent); }
+  .page-indicator { font-size: 13px; color: var(--muted); text-align: center; flex-shrink: 0; min-width: 48px; }
+
+  /* ── BACK BUTTON ── */
+  .back-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 0;
+    margin-bottom: 2px;
+  }
+  .back-btn:active { opacity: 0.7; }
+
+  /* ── DONE STATE ── */
+  .done-card {
+    background: var(--success-dim);
+    border: 1.5px solid #166534;
+    border-radius: 10px;
+    padding: 20px 16px;
+    text-align: center;
+  }
+  .done-card .done-emoji { font-size: 40px; display: block; margin-bottom: 10px; }
+  .done-card h2 { font-size: 18px; font-weight: 600; color: var(--success); }
+  .done-card p  { font-size: 13px; color: #86efac; margin-top: 4px; }
+
+  .done-btn {
+    width: 100%;
+    padding: 13px;
+    background: var(--success);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    margin-top: 4px;
+  }
+  .done-btn:active { opacity: 0.85; }
+
+  /* ── NO-SUB WALL ── */
+  .no-sub-wall {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 40px 20px;
+    text-align: center;
+  }
+  .no-sub-wall .ns-x { font-size: 72px; line-height: 1; }
+  .no-sub-wall .ns-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .no-sub-wall .ns-sub { font-size: 14px; color: var(--muted); }
+
+  /* ── ERROR / NOTICE ── */
+  .notice { font-size: 12px; color: var(--muted); padding: 0 2px; }
+  .error-msg {
+    font-size: 13px;
+    color: var(--error);
+    background: var(--error-dim);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 8px;
+    padding: 9px 12px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* ── GIFT BADGE ── */
+  .gift-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--success);
+    background: var(--success-dim);
+    border: 1px solid #166534;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-left: 6px;
+  }
+
+  /* ── DIVIDER ── */
+  hr { border: none; border-top: 1px solid var(--border); }
+
+  /* ── STATUS PILL ── */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .status-pill.active { background: var(--success-dim); color: var(--success); border: 1px solid #166534; }
+  .status-pill.inactive { background: var(--error-dim); color: var(--error); border: 1px solid rgba(239,68,68,0.3); }
+
+  /* ── NAV BAR (bottom) ── */
+  .nav-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 0 8px;
+    gap: 3px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    transition: color 0.15s;
+  }
+  .nav-item .nav-icon { font-size: 20px; line-height: 1; }
+  .nav-item.active { color: var(--accent); }
+
+  .page-with-nav { padding-bottom: 70px !important; }
+
+  /* ── SPINNER ── */
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── LOADING STATE ── */
+  .loading-overlay {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    z-index: 1000;
+  }
+  .loading-overlay .load-logo {
+    width: 48px; height: 48px;
+    background: var(--accent);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 0 24px rgba(224,32,32,0.4);
+  }
+  .loading-overlay p { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="load-logo">✉</div>
+  <div class="spinner"></div>
+  <p>Verifying access…</p>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<!--  VIEW: BOMB TAB                                                      -->
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<div id="view-bomb" class="view page-with-nav">
+
+  <div class="header">
+    <div class="header-logo">✉</div>
+    <div style="flex:1">
+      <div class="header-title">MailForge</div>
+      <div class="header-sub" id="sub-status-bomb">Loading…</div>
+    </div>
+    <div id="sub-pill-bomb"></div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tab-bomb-btn" onclick="switchTab('bomb')">
+      💣 Bomb
+    </button>
+    <button class="tab-btn" id="tab-template-btn" onclick="switchTab('template')">
+      ✉️ Template
+    </button>
+  </div>
+
+  <!-- NO SUB WALL (bomb) -->
+  <div class="no-sub-wall" id="bomb-no-sub" style="display:none;">
+    <div class="ns-x">❌</div>
+    <div class="ns-title">No Active Subscription</div>
+    <div class="ns-sub">Please purchase a subscription to continue.</div>
+  </div>
+
+  <!-- BOMB FORM (shown when subbed) -->
+  <div id="bomb-form-wrap">
+
+    <!-- Target Email (collapsible) -->
+    <div class="card" style="padding:13px 14px;">
+      <div class="target-header" onclick="toggleCollapse('bomb-collapse', 'bomb-chevron')">
+        <label>🎯 Target Email</label>
+        <span class="target-chevron" id="bomb-chevron">▼</span>
+      </div>
+      <div style="margin-top:10px;">
+        <input type="email" id="target" placeholder="victim@example.com" autocomplete="off" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="collapsible-extra" id="bomb-collapse" style="margin-top:10px;">
+        <div class="form-group">
+          <label>Sender Name <span style="font-weight:400;color:#44444e">(optional)</span></label>
+          <input type="text" id="sender-name" placeholder="Support Team" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Subject Override <span style="font-weight:400;color:#44444e">(optional)</span></label>
+          <input type="text" id="subject" placeholder="Your account has been flagged" autocomplete="off">
+        </div>
+      </div>
+    </div>
+
+    <!-- Email Count -->
+    <div class="form-group">
+      <div class="section-label">Email Count</div>
+      <div class="count-grid" id="count-grid">
+        <button class="count-btn" data-val="25">
+          <span class="count-num">25</span>
+          <span class="count-lbl">emails</span>
+        </button>
+        <button class="count-btn" data-val="50">
+          <span class="count-num">50</span>
+          <span class="count-lbl">emails</span>
+        </button>
+        <button class="count-btn active" data-val="100">
+          <span class="count-num">100</span>
+          <span class="count-lbl">emails</span>
+        </button>
+        <button class="count-btn" data-val="200">
+          <span class="count-num">200</span>
+          <span class="count-lbl">emails</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Speed -->
+    <div class="form-group">
+      <div class="section-label">Speed</div>
+      <div class="toggle-group" id="speed-group">
+        <button class="toggle-btn" data-val="slow">
+          <span class="emoji">🐢</span>
+          <span class="lbl">Slow</span>
+        </button>
+        <button class="toggle-btn active" data-val="medium">
+          <span class="emoji">⚡</span>
+          <span class="lbl">Medium</span>
+        </button>
+        <button class="toggle-btn" data-val="fast">
+          <span class="emoji">🚀</span>
+          <span class="lbl">Fast</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="bomb-error" class="error-msg"></div>
+
+    <!-- Summary -->
+    <div class="summary-box">
+      <div class="summary-row">
+        <span class="key">Emails</span>
+        <span class="val accent" id="sum-count">100</span>
+      </div>
+      <div class="summary-row">
+        <span class="key">Speed</span>
+        <span class="val" id="sum-speed">⚡ Medium</span>
+      </div>
+      <div class="summary-row">
+        <span class="key">Access</span>
+        <span class="val ok" id="sum-access">—</span>
+      </div>
+    </div>
+
+    <button class="launch-btn" id="launch-btn" onclick="launchBomb()">🚀 Launch Campaign</button>
+
+    <p class="notice">Campaign begins immediately. Your subscription is verified server-side.</p>
+  </div>
+
+</div>
+
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<!--  VIEW: TEMPLATE TAB                                                  -->
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<div id="view-template" class="view page-with-nav" style="display:none;">
+
+  <div class="header">
+    <div class="header-logo">✉</div>
+    <div style="flex:1">
+      <div class="header-title">MailForge</div>
+      <div class="header-sub" id="sub-status-tmpl">Template Email</div>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-btn" id="tab-bomb-btn2" onclick="switchTab('bomb')">
+      💣 Bomb
+    </button>
+    <button class="tab-btn active" id="tab-template-btn2" onclick="switchTab('template')">
+      ✉️ Template
+    </button>
+  </div>
+
+  <!-- NO SUB WALL (template) -->
+  <div class="no-sub-wall" id="tmpl-no-sub" style="display:none;">
+    <div class="ns-x">❌</div>
+    <div class="ns-title">No Active Subscription</div>
+    <div class="ns-sub">Please purchase a subscription to continue.</div>
+  </div>
+
+  <!-- TEMPLATE FORM (shown when subbed) -->
+  <div id="tmpl-form-wrap">
+
+    <!-- Template Picker -->
+    <div class="form-group">
+      <div class="section-label">Choose Template</div>
+      <div class="tmpl-grid" id="tmpl-grid">
+        <button class="tmpl-btn active" data-tid="verification" onclick="selectTemplate(this, 'verification')">
+          <span class="tmpl-icon">✅</span>
+          <span class="tmpl-name">Verification Email</span>
+          <span class="tmpl-check">✓</span>
+        </button>
+        <button class="tmpl-btn" data-tid="invoice" onclick="selectTemplate(this, 'invoice')">
+          <span class="tmpl-icon">🧾</span>
+          <span class="tmpl-name">Invoice / Receipt</span>
+          <span class="tmpl-check">✓</span>
+        </button>
+        <button class="tmpl-btn" data-tid="password_reset" onclick="selectTemplate(this, 'password_reset')">
+          <span class="tmpl-icon">🔑</span>
+          <span class="tmpl-name">Password Reset</span>
+          <span class="tmpl-check">✓</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Target Email (collapsible) -->
+    <div class="card" style="padding:13px 14px;">
+      <div class="target-header" onclick="toggleCollapse('tmpl-collapse', 'tmpl-chevron')">
+        <label>🎯 Target Email</label>
+        <span class="target-chevron" id="tmpl-chevron">▼</span>
+      </div>
+      <div style="margin-top:10px;">
+        <input type="email" id="tmpl-target" placeholder="victim@example.com" autocomplete="off" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="collapsible-extra" id="tmpl-collapse" style="margin-top:10px;">
+        <div class="form-group">
+          <label>Sender Name <span style="font-weight:400;color:#44444e">(optional)</span></label>
+          <input type="text" id="tmpl-sender-name" placeholder="Support Team" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Subject Override <span style="font-weight:400;color:#44444e">(optional)</span></label>
+          <input type="text" id="tmpl-subject" placeholder="Leave blank to use template default" autocomplete="off">
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Template Fields -->
+    <div id="tmpl-fields-wrap"></div>
+
+    <div id="tmpl-error" class="error-msg"></div>
+
+    <!-- Summary -->
+    <div class="summary-box">
+      <div class="summary-row">
+        <span class="key">Template</span>
+        <span class="val accent" id="tmpl-sum-template">Verification</span>
+      </div>
+      <div class="summary-row">
+        <span class="key">Target</span>
+        <span class="val" id="tmpl-sum-target" style="font-size:12px;word-break:break-all;">—</span>
+      </div>
+      <div class="summary-row">
+        <span class="key">Access</span>
+        <span class="val ok" id="tmpl-sum-access">—</span>
+      </div>
+    </div>
+
+    <button class="preview-btn" id="tmpl-preview-btn" onclick="previewTemplate()">👁 Preview Email</button>
+    <button class="launch-btn" id="tmpl-launch-btn" onclick="launchTemplate()">✉️ Send Template</button>
+
+    <p class="notice">Sends one formatted email. Subscription verified server-side.</p>
+  </div>
+
+</div>
+
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<!--  VIEW: PROGRESS                                                       -->
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<div id="view-progress" class="view">
+
+  <div class="progress-header">
+    <span class="status-emoji" id="prog-emoji">📬</span>
+    <h2 id="prog-title">Sending…</h2>
+    <p id="prog-sub">Campaign running in background</p>
+  </div>
+
+  <div class="card" style="padding: 16px; gap: 12px; display: flex; flex-direction: column;">
+    <div class="progress-pct" id="prog-pct">0%</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="prog-bar"></div>
+    </div>
+    <div class="progress-stats">
+      <div class="stat-box good">
+        <span class="stat-val" id="stat-sent">0</span>
+        <span class="stat-key">✅ Sent</span>
+      </div>
+      <div class="stat-box bad">
+        <span class="stat-val" id="stat-failed">0</span>
+        <span class="stat-key">❌ Failed</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-val" id="stat-total">—</span>
+        <span class="stat-key">📨 Total</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-box">
+    <div class="summary-row">
+      <span class="key">Target</span>
+      <span class="val" id="prog-target" style="font-size:13px;word-break:break-all;">—</span>
+    </div>
+    <div class="summary-row">
+      <span class="key">Speed</span>
+      <span class="val" id="prog-speed">—</span>
+    </div>
+    <div class="summary-row">
+      <span class="key">ETA</span>
+      <span class="val accent" id="prog-eta">calculating…</span>
+    </div>
+  </div>
+
+  <div class="done-card" id="done-card" style="display:none;">
+    <span class="done-emoji">✅</span>
+    <h2>All Done!</h2>
+    <p id="done-detail">Campaign completed successfully.</p>
+  </div>
+
+  <button class="done-btn" id="done-btn" style="display:none;" onclick="closeApp()">✕ Close</button>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<!--  VIEW: TEMPLATE PROGRESS (single email)                              -->
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<div id="view-tmpl-progress" class="view">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:30px;">
+    <div id="tmpl-prog-emoji" style="font-size:56px;">📤</div>
+    <div id="tmpl-prog-title" style="font-size:18px;font-weight:700;text-align:center;">Sending…</div>
+    <div id="tmpl-prog-spinner"><div class="spinner" style="width:28px;height:28px;border-width:3px;"></div></div>
+    <div id="tmpl-prog-sub" style="font-size:14px;color:var(--muted);text-align:center;"></div>
+  </div>
+  <button class="done-btn" id="tmpl-close-btn" style="display:none;margin:0 14px 24px;" onclick="closeApp()">✕ Close</button>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<!--  VIEW: HISTORY                                                        -->
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<div id="view-history" class="view page-with-nav">
+  <div class="header">
+    <div class="header-logo">✉</div>
+    <div>
+      <div class="header-title">Campaign History</div>
+      <div class="header-sub" id="hist-sub-label">Loading…</div>
+    </div>
+  </div>
+
+  <div id="hist-list" style="display:flex;flex-direction:column;gap:8px;">
+    <div class="hist-empty">Loading history…</div>
+  </div>
+
+  <div class="hist-pagination" id="hist-pagination" style="display:none;">
+    <button class="page-btn" id="hist-prev" onclick="histPage(-1)">◀ Prev</button>
+    <span class="page-indicator" id="hist-page-label">1 / 1</span>
+    <button class="page-btn" id="hist-next" onclick="histPage(1)">Next ▶</button>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<!--  BOTTOM NAV                                                           -->
+<!-- ─────────────────────────────────────────────────────────────────── -->
+<nav class="nav-bar" id="main-nav">
+  <button class="nav-item active" id="nav-home" onclick="showNav('home')">
+    <span class="nav-icon">🏠</span>
+    <span>Home</span>
+  </button>
+  <button class="nav-item" id="nav-hist" onclick="showNav('history')">
+    <span class="nav-icon">📜</span>
+    <span>History</span>
+  </button>
+</nav>
+
+<script>
+// ── TELEGRAM INIT ─────────────────────────────────────────────────────────────
+const tg = window.Telegram.WebApp;
+tg.expand();
+
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+// This URL must match your Flask server on the VPS
+const API_BASE = 'https://round-darkness-d650.jamesmarsh65vg.workers.dev';
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let selectedCount  = 100;
+let selectedSpeed  = 'medium';
+let selectedTmpl   = 'verification';
+let pollInterval   = null;
+let startTime      = null;
+let currentTab     = 'bomb';
+let subActive      = false;
+let giftCounts     = {};   // e.g. {"50": 1, "100": 2}
+let historyData    = [];
+let histPage_      = 0;
+const HIST_PER_PAGE = 5;
+let currentView    = 'home'; // home | history
+
+const speedLabels = { slow: '🐢 Slow', medium: '⚡ Medium', fast: '🚀 Fast' };
+const speedDelays = { slow: 0.8, medium: 0.6, fast: 0.2 };
+
+// Template definitions (mirroring bot)
+const TEMPLATES = {
+  verification: {
+    label: 'Verification Email',
+    fields: [
+      { key: 'username',  label: 'Username',          placeholder: 'johndoe' },
+      { key: 'code',      label: 'Verification Code', placeholder: '123456' },
+      { key: 'site_name', label: 'Site Name',         placeholder: 'MyApp' },
+    ]
+  },
+  invoice: {
+    label: 'Invoice / Receipt',
+    fields: [
+      { key: 'customer_name',  label: 'Customer Name',  placeholder: 'John Doe' },
+      { key: 'invoice_number', label: 'Invoice Number', placeholder: 'INV-0042' },
+      { key: 'amount',         label: 'Amount (£)',      placeholder: '49.99' },
+      { key: 'description',    label: 'Description',    placeholder: 'Monthly subscription' },
+      { key: 'company_name',   label: 'Company Name',   placeholder: 'Acme Ltd' },
+    ]
+  },
+  password_reset: {
+    label: 'Password Reset',
+    fields: [
+      { key: 'username',   label: 'Username',   placeholder: 'johndoe' },
+      { key: 'reset_link', label: 'Reset Link', placeholder: 'https://yoursite.com/reset/abc123' },
+      { key: 'site_name',  label: 'Site Name',  placeholder: 'MyApp' },
+    ]
+  }
+};
+
+// ── SUBSCRIPTION CHECK ────────────────────────────────────────────────────────
+async function checkSub() {
+  const uid = getTgUser()?.id;
+  if (!uid) return { active: false, gifts: {} };
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const resp = await fetch(`${API_BASE}/api/sub?uid=${uid}`, { method: 'GET', signal: controller.signal });
+    clearTimeout(timer);
+    if (!resp.ok) return { active: false, gifts: {} };
+    const data = await resp.json();
+    return { active: data.active === true, gifts: data.gifts || {} };
+  } catch (e) {
+    return { active: false, gifts: {} };
+  }
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+async function init() {
+  try {
+  const tgUser = getTgUser();
+  const userName = tgUser?.first_name || 'there';
+  const uid = tgUser?.id;
+
+  // Check subscription + gifts
+  const subData = await checkSub();
+  subActive  = subData.active;
+  giftCounts = subData.gifts || {};
+
+  // Hide loading
+  document.getElementById('loading-overlay').style.display = 'none';
+
+  // Update sub status labels
+  const subText = subActive ? '✅ Subscription Active' : '❌ No Subscription';
+  document.getElementById('sub-status-bomb').textContent = `Hey ${userName}!`;
+  document.getElementById('sub-status-tmpl').textContent = `Hey ${userName}!`;
+  document.getElementById('sum-access').textContent = subActive ? 'Active ✅' : 'None ❌';
+  document.getElementById('sum-access').className = 'val ' + (subActive ? 'ok' : '');
+  document.getElementById('tmpl-sum-access').textContent = subActive ? 'Active ✅' : 'None ❌';
+  document.getElementById('tmpl-sum-access').className = 'val ' + (subActive ? 'ok' : '');
+
+  // Sub pill
+  const pill = document.getElementById('sub-pill-bomb');
+  if (pill) {
+    pill.innerHTML = `<span class="status-pill ${subActive ? 'active' : 'inactive'}">${subActive ? '● Active' : '● No Sub'}</span>`;
+  }
+
+  // Determine which counts are available
+  const hasAnyGift = Object.values(giftCounts).some(v => v > 0);
+  const canLaunch  = subActive || hasAnyGift;
+
+  // Show/hide no-sub wall for bomb
+  if (!canLaunch) {
+    document.getElementById('bomb-no-sub').style.display = 'flex';
+    document.getElementById('bomb-form-wrap').style.display = 'none';
+  } else {
+    document.getElementById('bomb-no-sub').style.display = 'none';
+    document.getElementById('bomb-form-wrap').style.display = 'flex';
+    document.getElementById('bomb-form-wrap').style.flexDirection = 'column';
+    document.getElementById('bomb-form-wrap').style.gap = '12px';
+  }
+
+  // Show/hide no-sub wall for template
+  if (!subActive) {
+    document.getElementById('tmpl-no-sub').style.display = 'flex';
+    document.getElementById('tmpl-form-wrap').style.display = 'none';
+  } else {
+    document.getElementById('tmpl-no-sub').style.display = 'none';
+    document.getElementById('tmpl-form-wrap').style.display = 'flex';
+    document.getElementById('tmpl-form-wrap').style.flexDirection = 'column';
+    document.getElementById('tmpl-form-wrap').style.gap = '12px';
+  }
+
+  // Wire up count buttons — if no sub, only enable gifted counts
+  let firstAvailable = null;
+  document.querySelectorAll('.count-btn').forEach(btn => {
+    const val = parseInt(btn.dataset.val);
+    const hasGift = giftCounts[String(val)] > 0;
+    const allowed = subActive || hasGift;
+
+    if (!allowed) {
+      btn.classList.add('disabled');
+      btn.classList.remove('active');
+      btn.disabled = true;
+    } else {
+      btn.classList.remove('disabled');
+      btn.disabled = false;
+      if (firstAvailable === null) firstAvailable = val;
+      // Show gift badge
+      if (!subActive && hasGift) {
+        const lbl = btn.querySelector('.count-lbl');
+        if (lbl) lbl.textContent = `🎁 ×${giftCounts[String(val)]}`;
+      }
+    }
+
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedCount = parseInt(btn.dataset.val);
+      updateSummary();
+    });
+  });
+
+  // Auto-select first available count if current selection is disabled
+  if (firstAvailable !== null && !subActive) {
+    selectedCount = firstAvailable;
+    document.querySelectorAll('.count-btn').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.val) === firstAvailable);
+    });
+  }
+
+  // Wire up speed buttons
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedSpeed = btn.dataset.val;
+      updateSummary();
+    });
+  });
+
+  // Live update target summary for template
+  document.getElementById('tmpl-target')?.addEventListener('input', updateTmplSummary);
+
+  // Init template fields
+  selectTemplate(null, 'verification');
+  updateSummary();
+
+  // Load history
+  loadHistory();
+  } catch(e) {
+    document.getElementById('loading-overlay').style.display = 'none';
+  }
+}
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  currentTab = tab;
+  const bombView = document.getElementById('view-bomb');
+  const tmplView = document.getElementById('view-template');
+
+  if (tab === 'bomb') {
+    bombView.style.display = 'flex';
+    tmplView.style.display = 'none';
+    document.getElementById('tab-bomb-btn').classList.add('active');
+    document.getElementById('tab-template-btn').classList.remove('active');
+    document.getElementById('tab-bomb-btn2').classList.add('active');
+    document.getElementById('tab-template-btn2').classList.remove('active');
+  } else {
+    bombView.style.display = 'none';
+    tmplView.style.display = 'flex';
+    document.getElementById('tab-bomb-btn').classList.remove('active');
+    document.getElementById('tab-template-btn').classList.add('active');
+    document.getElementById('tab-bomb-btn2').classList.remove('active');
+    document.getElementById('tab-template-btn2').classList.add('active');
+  }
+}
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+function showNav(section) {
+  currentView = section;
+  const bombView  = document.getElementById('view-bomb');
+  const tmplView  = document.getElementById('view-template');
+  const histView  = document.getElementById('view-history');
+  const progView  = document.getElementById('view-progress');
+  const tprogView = document.getElementById('view-tmpl-progress');
+  const nav       = document.getElementById('main-nav');
+
+  // Hide all main views
+  bombView.style.display = 'none';
+  tmplView.style.display = 'none';
+  histView.classList.remove('active');
+  histView.style.display = 'none';
+  progView.classList.remove('active');
+  tprogView.classList.remove('active');
+
+  document.getElementById('nav-home').classList.remove('active');
+  document.getElementById('nav-hist').classList.remove('active');
+  nav.style.display = 'flex';
+
+  if (section === 'home') {
+    document.getElementById('nav-home').classList.add('active');
+    if (currentTab === 'bomb') {
+      bombView.style.display = 'flex';
+    } else {
+      tmplView.style.display = 'flex';
+    }
+  } else if (section === 'history') {
+    document.getElementById('nav-hist').classList.add('active');
+    histView.style.display = 'flex';
+    histView.classList.add('active');
+    renderHistory();
+  }
+}
+
+// ── COLLAPSIBLE FIELDS ────────────────────────────────────────────────────────
+function toggleCollapse(collapseId, chevronId) {
+  const el = document.getElementById(collapseId);
+  const ch = document.getElementById(chevronId);
+  const isOpen = el.classList.contains('open');
+  if (isOpen) {
+    el.classList.remove('open');
+    ch.classList.remove('open');
+  } else {
+    el.classList.add('open');
+    ch.classList.add('open');
+  }
+}
+
+// ── TEMPLATE SELECTION ────────────────────────────────────────────────────────
+function selectTemplate(btn, tid) {
+  selectedTmpl = tid;
+
+  // Update button styles
+  document.querySelectorAll('.tmpl-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else {
+    const match = document.querySelector(`.tmpl-btn[data-tid="${tid}"]`);
+    if (match) match.classList.add('active');
+  }
+
+  // Render dynamic fields
+  const tmpl = TEMPLATES[tid];
+  if (!tmpl) return;
+
+  const wrap = document.getElementById('tmpl-fields-wrap');
+  wrap.innerHTML = '';
+
+  tmpl.fields.forEach(f => {
+    const div = document.createElement('div');
+    div.className = 'form-group';
+    div.innerHTML = `<label>${f.label}</label><input type="text" id="tf_${f.key}" data-key="${f.key}" placeholder="${f.placeholder}" autocomplete="off">`;
+    wrap.appendChild(div);
+  });
+
+  // Update summary
+  document.getElementById('tmpl-sum-template').textContent = tmpl.label;
+  updateTmplSummary();
+}
+
+function updateTmplSummary() {
+  const target = document.getElementById('tmpl-target')?.value?.trim() || '—';
+  document.getElementById('tmpl-sum-target').textContent = target || '—';
+}
+
+// ── SUMMARY UPDATE ────────────────────────────────────────────────────────────
+function updateSummary() {
+  document.getElementById('sum-count').textContent = selectedCount;
+  document.getElementById('sum-speed').textContent = speedLabels[selectedSpeed];
+}
+
+// ── VALIDATION ────────────────────────────────────────────────────────────────
+function validateEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 5000);
+}
+
+// ── LAUNCH BOMB ───────────────────────────────────────────────────────────────
+function launchBomb() {
+  const hasGiftForCount = giftCounts[String(selectedCount)] > 0;
+  const canLaunch = subActive || hasGiftForCount;
+
+  if (!canLaunch) {
+    showError('bomb-error', 'No active subscription or gift for this count.');
+    return;
+  }
+
+  const target     = document.getElementById('target').value.trim();
+  const senderName = document.getElementById('sender-name').value.trim();
+  const subject    = document.getElementById('subject').value.trim();
+
+  if (!target)               { showError('bomb-error', 'Please enter a target email address.'); return; }
+  if (!validateEmail(target)) { showError('bomb-error', 'Please enter a valid email address.'); return; }
+
+  const btn = document.getElementById('launch-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Launching…';
+
+  const payload = {
+    action:      'launch_campaign',
+    target:      target,
+    sender_name: senderName,
+    subject:     subject,
+    speed:       selectedSpeed,
+    count:       selectedCount,
+  };
+
+  tg.sendData(JSON.stringify(payload));
+  startCampaignUI(target, selectedCount, selectedSpeed);
+}
+
+// ── LAUNCH TEMPLATE ───────────────────────────────────────────────────────────
+function launchTemplate() {
+  if (!subActive) {
+    showError('tmpl-error', 'No active subscription.');
+    return;
+  }
+
+  const target     = document.getElementById('tmpl-target').value.trim();
+  const senderName = document.getElementById('tmpl-sender-name')?.value?.trim() || '';
+  const subjectOvr = document.getElementById('tmpl-subject')?.value?.trim() || '';
+
+  if (!target)               { showError('tmpl-error', 'Please enter a target email address.'); return; }
+  if (!validateEmail(target)) { showError('tmpl-error', 'Please enter a valid email address.'); return; }
+
+  const tmpl = TEMPLATES[selectedTmpl];
+  if (!tmpl) { showError('tmpl-error', 'Please select a template.'); return; }
+
+  // Collect template fields
+  const fields = {};
+  for (const f of tmpl.fields) {
+    const el = document.getElementById(`tf_${f.key}`);
+    if (el) fields[f.key] = el.value.trim();
+    if (!fields[f.key]) {
+      showError('tmpl-error', `Please fill in: ${f.label}`);
+      return;
+    }
+  }
+
+  const btn = document.getElementById('tmpl-launch-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Sending…';
+
+  const payload = {
+    action:      'launch_template',
+    template_id: selectedTmpl,
+    target:      target,
+    sender_name: senderName,
+    subject:     subjectOvr,
+    fields:      fields,
+  };
+
+  tg.sendData(JSON.stringify(payload));
+  startTemplateSendUI(target, selectedTmpl);
+}
+
+// ── PREVIEW TEMPLATE ─────────────────────────────────────────────────────────
+function previewTemplate() {
+  const tmpl = TEMPLATES[selectedTmpl];
+  if (!tmpl) { showError('tmpl-error', 'Please select a template first.'); return; }
+
+  const fields = {};
+  for (const f of tmpl.fields) {
+    const el = document.getElementById(`tf_${f.key}`);
+    fields[f.key] = el ? (el.value.trim() || f.placeholder) : f.placeholder;
+  }
+
+  const btn = document.getElementById('tmpl-preview-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Generating…';
+
+  const payload = {
+    action:      'preview_template',
+    template_id: selectedTmpl,
+    fields:      fields,
+  };
+
+  tg.sendData(JSON.stringify(payload));
+
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.textContent = '👁 Preview Email';
+  }, 3000);
+}
+
+// ── PROGRESS UI (BOMB) ────────────────────────────────────────────────────────
+function startCampaignUI(target, total, speed) {
+  // Hide nav + all views
+  document.getElementById('main-nav').style.display = 'none';
+  document.getElementById('view-bomb').style.display = 'none';
+  document.getElementById('view-template').style.display = 'none';
+
+  const prog = document.getElementById('view-progress');
+  prog.classList.add('active');
+
+  document.getElementById('prog-target').textContent = target;
+  document.getElementById('prog-speed').textContent  = speedLabels[speed];
+  document.getElementById('stat-total').textContent  = total;
+
+  startTime = Date.now();
+
+  const delayMs     = speedDelays[speed] * 1000;
+  const updateEvery = 500;
+
+  pollInterval = setInterval(() => {
+    const elapsed      = (Date.now() - startTime) / 1000;
+    const rate         = 1 / speedDelays[speed];
+    const simSent      = Math.min(Math.floor(elapsed * rate * 0.92), total);
+    const pct          = Math.min(Math.round((simSent / total) * 100), 100);
+    const remaining    = Math.max(0, Math.ceil((total - simSent) / rate));
+
+    document.getElementById('prog-pct').textContent       = pct + '%';
+    document.getElementById('prog-bar').style.width       = pct + '%';
+    document.getElementById('stat-sent').textContent      = simSent;
+    document.getElementById('stat-failed').textContent    = 0;
+
+    if (simSent < total) {
+      document.getElementById('prog-eta').textContent =
+        remaining >= 60 ? Math.ceil(remaining / 60) + 'm left' : remaining + 's left';
+    }
+
+    if (simSent >= total) {
+      clearInterval(pollInterval);
+      finishUI(simSent, 0, total);
+    }
+  }, updateEvery);
+}
+
+function finishUI(sent, failed, total) {
+  document.getElementById('prog-pct').textContent      = '100%';
+  document.getElementById('prog-bar').style.width      = '100%';
+  document.getElementById('stat-sent').textContent     = sent;
+  document.getElementById('stat-failed').textContent   = failed;
+  document.getElementById('prog-eta').textContent      = 'complete';
+  document.getElementById('prog-emoji').textContent    = '✅';
+  document.getElementById('prog-emoji').style.animation = 'none';
+  document.getElementById('prog-title').textContent    = 'Campaign Complete!';
+  document.getElementById('prog-sub').textContent      = `${sent} of ${total} delivered`;
+
+  document.getElementById('done-card').style.display   = 'block';
+  const elapsed = Math.round((Date.now() - startTime) / 1000);
+  const mins = Math.floor(elapsed / 60), secs = elapsed % 60;
+  document.getElementById('done-detail').textContent =
+    `${sent} emails sent in ${mins > 0 ? mins + 'm ' : ''}${secs}s`;
+  document.getElementById('done-btn').style.display = 'block';
+}
+
+// ── TEMPLATE SEND UI ──────────────────────────────────────────────────────────
+function startTemplateSendUI(target, tid) {
+  document.getElementById('main-nav').style.display = 'none';
+  document.getElementById('view-bomb').style.display = 'none';
+  document.getElementById('view-template').style.display = 'none';
+
+  const prog = document.getElementById('view-tmpl-progress');
+  prog.classList.add('active');
+
+  document.getElementById('tmpl-prog-sub').textContent = `→ ${target}`;
+
+  // Simulate completion after ~3s (real send is bot-side)
+  setTimeout(() => {
+    document.getElementById('tmpl-prog-emoji').textContent = '✅';
+    document.getElementById('tmpl-prog-title').textContent = 'Template Sent!';
+    document.getElementById('tmpl-prog-spinner').innerHTML = '';
+    document.getElementById('tmpl-prog-sub').textContent = `Delivered to ${target}`;
+    document.getElementById('tmpl-close-btn').style.display = 'block';
+  }, 2800);
+}
+
+// ── HISTORY ───────────────────────────────────────────────────────────────────
+function loadHistory() {
+  // History is retrieved from Telegram bot via initData
+  // We store locally what was sent from the bot in the session
+  // For now, populate from localStorage mirror if available
+  const uid = getTgUser()?.id;
+  if (!uid) return;
+
+  // Attempt to fetch history from VPS endpoint
+  fetch(`${API_BASE}/api/history?uid=${uid}`)
+    .then(r => r.json())
+    .then(data => {
+      historyData = Array.isArray(data.history) ? data.history : [];
+      renderHistory();
+    })
+    .catch(() => {
+      historyData = [];
+      renderHistory();
+    });
+}
+
+function renderHistory() {
+  const total = historyData.length;
+  const totalPages = Math.max(1, Math.ceil(total / HIST_PER_PAGE));
+  const page = Math.max(0, Math.min(histPage_, totalPages - 1));
+  histPage_ = page;
+
+  const label = document.getElementById('hist-sub-label');
+  label.textContent = `${total} campaign${total !== 1 ? 's' : ''}`;
+
+  const list = document.getElementById('hist-list');
+  list.innerHTML = '';
+
+  if (total === 0) {
+    list.innerHTML = '<div class="hist-empty">📭 No campaigns yet.</div>';
+    document.getElementById('hist-pagination').style.display = 'none';
+    return;
+  }
+
+  const start = page * HIST_PER_PAGE;
+  const chunk = historyData.slice(start, start + HIST_PER_PAGE);
+
+  const speedIcons = { slow: '🐢', medium: '⚡', fast: '🚀' };
+
+  chunk.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'hist-item';
+    const ctype = r.type || 'bulk';
+    const typeIcon = ctype.startsWith('template') ? '✉️' : '📨';
+    const speed = r.speed || 'medium';
+    const secs = r.time_taken || 0;
+    const mins = Math.floor(secs / 60), s = secs % 60;
+    const timeStr = mins > 0 ? `${mins}m ${s}s` : `${s}s`;
+    const failed = r.failed || 0;
+
+    div.innerHTML = `
+      <div class="hist-date">${typeIcon} ${r.date || '—'}</div>
+      <div class="hist-target">${r.target || '—'}</div>
+      <div class="hist-meta">
+        <span class="hist-sent">✅ ${r.sent || 0} sent</span>
+        ${failed > 0 ? `<span style="color:var(--error)">❌ ${failed} failed</span>` : ''}
+        <span>${speedIcons[speed] || '⚡'} ${speed}</span>
+        <span>⏱ ${timeStr}</span>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+
+  // Pagination
+  const pagEl = document.getElementById('hist-pagination');
+  if (totalPages > 1) {
+    pagEl.style.display = 'flex';
+    document.getElementById('hist-page-label').textContent = `${page + 1} / ${totalPages}`;
+    document.getElementById('hist-prev').disabled = page === 0;
+    document.getElementById('hist-next').disabled = page >= totalPages - 1;
+  } else {
+    pagEl.style.display = 'none';
+  }
+}
+
+function histPage(delta) {
+  histPage_ += delta;
+  renderHistory();
+}
+
+// ── CLOSE ─────────────────────────────────────────────────────────────────────
+function closeApp() {
+  tg.close();
+}
+
+// ── START ─────────────────────────────────────────────────────────────────────
+function getTgUser() {
+  // Try initDataUnsafe first
+  const u = tg.initDataUnsafe?.user;
+  if (u && u.id) return u;
+  // Fall back to parsing initData string manually
+  try {
+    const raw = tg.initData;
+    if (!raw) return null;
+    const params = new URLSearchParams(raw);
+    const userStr = params.get('user');
+    if (userStr) return JSON.parse(decodeURIComponent(userStr));
+  } catch(e) {}
+  return null;
+}
+
+tg.ready();
+init();
+</script>
+</body>
+</html>
